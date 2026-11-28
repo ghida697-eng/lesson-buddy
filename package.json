@@ -1,9 +1,16 @@
 {
   "name": "lesson-buddy",
   "version": "1.0.0",
-  "description": "AI study buddy: paste a lesson, get a summary, an adaptive quiz and a cheerful mascot.",
+  "description": "AI study buddy: paste a lesson, get a summary, an adaptive quiz",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "undici": "^6.0.0"
+  },
   "license": "MIT"
 }
