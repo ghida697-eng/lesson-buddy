@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lesson Buddy</title>
+<style>
+:root{--bg:#f3f0ff;--card:#fff;--ink:#241b3d;--mut:#6f6890;--acc:#7c4dff;--acc2:#ece6ff;--ok:#16a870;--okb:#dcf7ea;--bad:#e8473f;--badb:#ffe5e2;--gold:#ffb703;--bd:#e2dbff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17122b;--card:#231c3f;--ink:#f1edff;--mut:#a79fcf;--acc:#9b7bff;--acc2:#32285a;--ok:#4fd9a0;--okb:#143a2c;--bad:#ff8077;--badb:#44201f;--bd:#3a3068;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17122b;--card:#231c3f;--ink:#f1edff;--mut:#a79fcf;--acc:#9b7bff;--acc2:#32285a;--ok:#4fd9a0;--okb:#143a2c;--bad:#ff8077;--badb:#44201f;--bd:#3a3068;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:24px;margin:0}h2{font-size:20px;margin:0 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.xp{flex:1;max-width:260px}.xp b{font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
+.bar{height:10px;background:var(--acc2);border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#ff6ec7);border-radius:10px;transition:width .5s}
+.pet{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.bubble{background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:10px 14px;font-weight:600;flex:1;position:relative}
+#pet{width:92px;height:92px;flex:none;transition:transform .2s}
+#pet.cheer{animation:hop .6s 2}#pet.mad{animation:shake .5s}
+@keyframes hop{50%{transform:translateY(-16px) scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-8px) rotate(-4deg)}40%,80%{transform:translateX(8px) rotate(4deg)}}
+.card{background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:18px;margin-bottom:14px}
+textarea{width:100%;min-height:200px;border:2px solid var(--bd);border-radius:14px;padding:12px;font:inherit;background:var(--bg);color:var(--ink);resize:vertical}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 18px;background:linear-gradient(135deg,var(--acc),#ff6ec7);color:#fff;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+button:active{transform:translateY(2px);box-shadow:none}
+button.sec{background:var(--acc2);color:var(--acc);box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.meta{color:var(--mut);font-size:14px}
+ul{padding-inline-start:20px;margin:6px 0}li{margin:5px 0}
+.opt{display:block;width:100%;text-align:start;background:var(--card);color:var(--ink);border:2px solid var(--bd);margin:8px 0;font-weight:500;box-shadow:none}
+.opt.ok{background:var(--okb);border-color:var(--ok)}.opt.bad{background:var(--badb);border-color:var(--bad)}
+.exp{background:var(--acc2);border-radius:14px;padding:12px;margin-top:10px}
+.err{background:var(--badb);color:var(--bad);border-radius:12px;padding:12px;margin-top:12px}
+.score{font-size:48px;font-weight:800;color:var(--acc);margin:0}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{background:var(--acc2);border-radius:20px;padding:4px 12px;font-size:14px;font-weight:600;opacity:.45}.badge.on{opacity:1;background:#fff3c4;color:#8a5a00}
+.streak{color:var(--gold);font-weight:800}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <h1>📚 Lesson Buddy</h1>
+  <div class="xp"><b><span id="lvl">Level 1</span><span id="xpt">0 XP</span></b><div class="bar"><i id="xpb"></i></div></div>
+</div>
+
+<div class="pet">
+  <svg id="pet" viewBox="0 0 120 120" aria-label="Pip the mascot">
+    <ellipse cx="60" cy="112" rx="30" ry="5" fill="#000" opacity=".12"/>
+    <path d="M60 10c30 0 50 22 50 52s-20 46-50 46S10 92 10 62 30 10 60 10z" fill="#9b7bff"/>
+    <path d="M30 18 22 4 42 12zM90 18 98 4 78 12z" fill="#7c4dff"/>
+    <circle cx="26" cy="74" r="7" fill="#ff9ecb" opacity=".7"/><circle cx="94" cy="74" r="7" fill="#ff9ecb" opacity=".7"/>
+    <g id="eyes-n"><circle cx="44" cy="54" r="7" fill="#fff"/><circle cx="76" cy="54" r="7" fill="#fff"/><circle cx="45" cy="55" r="3.5" fill="#241b3d"/><circle cx="77" cy="55" r="3.5" fill="#241b3d"/></g>
+    <g id="eyes-h" class="hide" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M36 58q8-12 16 0M68 58q8-12 16 0"/></g>
+    <g id="brow-a" class="hide" stroke="#241b3d" stroke-width="5" stroke-linecap="round"><path d="M34 40 52 48M86 40 68 48"/></g>
+    <path id="mouth" d="M45 76h30" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </svg>
+  <div class="bubble" id="say">Hi! I'm Pip. Paste a lesson and let's learn together! ✨</div>
+</div>
+
+<section id="s-in" class="card">
+  <textarea id="txt" placeholder="Paste your lesson text here (any language)…"></textarea>
+  <div class="row">
+    <button id="go">Summarize &amp; quiz me</button>
+    <button id="demo" class="sec">Try a sample</button>
+    <span class="meta" id="cnt">0 characters</span>
+  </div>
+  <div id="err" class="err hide"></div>
+</section>
+
+<section id="s-load" class="card hide"><h2>⏳ Reading your lesson…</h2><p class="meta" id="stream">Claude is preparing your summary and quiz.</p></section>
+
+<section id="s-sum" class="hide">
+  <div class="card"><h2 id="t"></h2><p id="sm"></p><strong>Key points</strong><ul id="kp"></ul></div>
+  <button id="start">Start the quiz →</button>
+</section>
+
+<section id="s-quiz" class="card hide">
+  <div class="bar" style="margin-bottom:12px"><i id="pb"></i></div>
+  <div class="meta"><span id="qn"></span> <span class="streak" id="stk"></span></div>
+  <h2 id="q"></h2>
+  <div id="opts"></div>
+  <div id="exp" class="exp hide"></div>
+  <div class="row"><button id="next" class="hide">Next</button></div>
+</section>
+
+<section id="s-res" class="card hide">
+  <p class="score" id="sc"></p>
+  <p id="msg"></p>
+  <div id="weak"></div>
+  <div class="badges" id="badges"></div>
+  <div class="row"><button id="retry">Practice weak spots</button><button id="new" class="sec">New lesson</button></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const DEMO="Photosynthesis is the process by which green plants and algae convert light energy into chemical energy stored in glucose. It takes place in chloroplasts, which contain the pigment chlorophyll; chlorophyll absorbs red and blue light and reflects green. The process has two stages: the light-dependent reactions in the thylakoid membranes, where water is split, oxygen is released, and ATP and NADPH are produced; and the Calvin cycle in the stroma, where carbon dioxide is fixed into glucose using that ATP and NADPH. The rate of photosynthesis depends on light intensity, carbon dioxide concentration, and temperature.";
+let data=null,cur=0,score=0,wrong=[],src="",busy=false,streak=0,best=0,xp=0;
+try{xp=parseInt(localStorage.getItem("lb_xp")||"0",10)||0}catch(e){}
+const show=id=>["s-in","s-load","s-sum","s-quiz","s-res"].forEach(s=>$(s).classList.toggle("hide",s!==id));
+const showErr=m=>{const e=$("err");e.textContent=m;e.classList.remove("hide")};
+const LV=50, lvl=()=>Math.floor(xp/LV)+1;
+function paintXP(){$("lvl").textContent="Level "+lvl();$("xpt").textContent=xp+" XP";$("xpb").style.width=((xp%LV)/LV*100)+"%"}
+function addXP(n){const before=lvl();xp+=n;try{localStorage.setItem("lb_xp",String(xp))}catch(e){}paintXP();if(lvl()>before)say("🎉 LEVEL UP! You're now Level "+lvl()+"!","happy")}
+paintXP();
+
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const HAPPY=["Yesss! You nailed it! 🎉","Brilliant! I'm so proud! 🌟","Correct! You're on fire! 🔥","Woohoo! Big brain energy! 🧠"];
+const MAD=["Grrr! That's wrong! 😤","Hmph! I expected better! Read the explanation! 💢","Nooo! Try to focus! 😠","Ugh! So close, but no! 😡"];
+function setMood(m){
+ const happy=m==="happy",mad=m==="mad";
+ $("eyes-n").classList.toggle("hide",happy);$("eyes-h").classList.toggle("hide",!happy);$("brow-a").classList.toggle("hide",!mad);
+ $("mouth").setAttribute("d",happy?"M42 70Q60 90 78 70":mad?"M44 82Q60 66 76 82":"M45 76h30");
+ const p=$("pet");p.classList.remove("cheer","mad");void p.getBoundingClientRect();
+ if(happy)p.classList.add("cheer");if(mad)p.classList.add("mad");
+}
+function say(t,m){$("say").textContent=t;setMood(m||"neutral")}
+
+
+$("txt").addEventListener("input",()=>$("cnt").textContent=$("txt").value.length+" characters");
+$("demo").onclick=()=>{$("txt").value=DEMO;$("txt").dispatchEvent(new Event("input"))};
+
+
+function valid(d){return d&&typeof d.title==="string"&&typeof d.summary==="string"&&Array.isArray(d.keyPoints)&&Array.isArray(d.questions)&&d.questions.length>0&&d.questions.every(q=>q&&typeof q.q==="string"&&Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length&&typeof q.explanation==="string")}
+
+async function analyze(t){
+ if(busy)return;busy=true;$("err").classList.add("hide");
+ if(t.trim().length<80){busy=false;return showErr("That's a bit short! Paste at least a paragraph (80+ characters).")}
+ src=t;show("s-load");say("Reading your lesson… 👀");
+ for(let a=0;a<2;a++){
+  try{
+   const r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lesson:t})});
+   if(!r.ok){const er=new Error("http");er.status=r.status;throw er}
+   const raw=await r.json();
+   const c=String(raw.text||"").replace(/```json|```/g,"").trim();
+   const d=JSON.parse(c.slice(c.indexOf("{"),c.lastIndexOf("}")+1));
+   if(!valid(d))throw new Error("bad");
+   data=d;busy=false;return renderSummary();
+  }catch(e){
+   if(e&&e.status===429){busy=false;show("s-in");return showErr("Too many requests. Wait a minute and try again.")}
+   if(a===1){busy=false;show("s-in");return showErr("Couldn't analyze that lesson. Try again or use a shorter text.")}
+  }
+ }
+}
+$("go").onclick=()=>analyze($("txt").value);
+
+function renderSummary(){
+ $("t").textContent=data.title;$("sm").textContent=data.summary;
+ $("kp").replaceChildren(...data.keyPoints.map(k=>{const li=document.createElement("li");li.textContent=k;return li}));
+ show("s-sum");say("Here's your summary! Ready for the quiz? 💪","happy");
+}
+$("start").onclick=()=>{cur=0;score=0;wrong=[];streak=0;best=0;show("s-quiz");renderQ()};
+
+function renderQ(){
+ const q=data.questions[cur],n=data.questions.length;
+ $("qn").textContent="Question "+(cur+1)+" of "+n;$("stk").textContent=streak>1?"🔥 "+streak+" streak":"";
+ $("pb").style.width=(cur/n*100)+"%";
+ $("q").textContent=q.q;$("exp").classList.add("hide");$("next").classList.add("hide");
+ $("opts").replaceChildren(...q.options.map((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=()=>pick(i);return b}));
+ say(cur===0?"You can do this! Pick an answer 👇":"Next one! Stay sharp 👀");
+}
+function pick(i){
+ const q=data.questions[cur],bs=[...$("opts").children];
+ if(bs[0].disabled)return;
+ bs.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add("ok");else if(j===i)b.classList.add("bad")});
+ const right=i===q.answer;
+ if(right){score++;streak++;best=Math.max(best,streak);addXP(10+(streak>1?5:0));say(rnd(HAPPY)+(streak>1?" +5 streak bonus!":""),"happy")}
+ else{wrong.push(q);streak=0;say(rnd(MAD),"mad")}
+ $("stk").textContent=streak>1?"🔥 "+streak+" streak":"";
+ $("exp").textContent=(right?"✅ ":"❌ ")+q.explanation;$("exp").classList.remove("hide");
+ $("next").textContent=cur===data.questions.length-1?"See results":"Next";$("next").classList.remove("hide");
+}
+$("next").onclick=()=>{cur++;cur<data.questions.length?renderQ():renderResult()};
+
+function renderResult(){
+ const n=data.questions.length;
+ if(score===n)addXP(20);
+ $("sc").textContent=score+" / "+n;
+ $("msg").textContent=score===n?"Perfect score! +20 bonus XP 🏆":score>=n/2?"Nice work! Review these spots:":"Don't worry, practice makes perfect:";
+ const w=$("weak");w.replaceChildren();
+ if(wrong.length){const s=document.createElement("strong");s.textContent="Topics to review";const ul=document.createElement("ul");
+  [...new Set(wrong.map(q=>q.topic||q.q))].forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li)});w.append(s,ul)}
+ const B=[["⭐ First try",true],["🔥 3-streak",best>=3],["🏆 Perfect",score===n],["🚀 Level "+lvl(),lvl()>1]];
+ $("badges").replaceChildren(...B.map(([t,on])=>{const s=document.createElement("span");s.className="badge"+(on?" on":"");s.textContent=t;return s}));
+ show("s-res");say(score===n?"PERFECT! I'm doing a happy dance! 💃":score>=n/2?"Good job! Let's fix the rest together!":"Grrr… we'll get it next time! 😤","  ".trim()&&(score>=n/2?"happy":"mad"));
+}
+$("retry").onclick=()=>{
+ const f=wrong.length?"\nFocus the new questions on these weak topics: "+[...new Set(wrong.map(q=>q.topic||q.q))].join(", "):"";
+ analyze(src+f);
+};
+$("new").onclick=()=>{$("txt").value="";$("txt").dispatchEvent(new Event("input"));show("s-in");say("Paste a new lesson! ✨")};
+</script>
+</body>
+</html>
