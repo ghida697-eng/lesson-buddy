@@ -3,6 +3,8 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { Agent, setGlobalDispatcher } = require("undici");
+setGlobalDispatcher(new Agent({ headersTimeout: 120000, bodyTimeout: 120000 }));
 
 const PORT = process.env.PORT || 3000;
 const GEMINI_KEY = process.env.GEMINI_API_KEY; // free tier available at aistudio.google.com
