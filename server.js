@@ -86,27 +86,48 @@ async function generate(req, res) {
 async function callGemini(lesson) {
   const models = [...new Set([GEMINI_MODEL, "gemini-flash-latest"])];
   let lastErr;
+
   for (const model of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(lesson) }] }],
-        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 },
-      }),
-    });
-    if (!r.ok) {
-      lastErr = new Error(`Gemini ${r.status} (${model}) ` + (await r.text()));
-      console.error(lastErr.message);
-      if (r.status === 404) continue; // try the next model name
-      throw lastErr;
+    for (let retry = 0; retry < 3; retry++) {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_KEY,
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: buildPrompt(lesson) }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              maxOutputTokens: 2500,
+            },
+          }),
+        }
+      );
+
+      if (!r.ok) {
+        const errText = await r.text();
+        lastErr = new Error(`Gemini ${r.status} (${model}) ${errText}`);
+        console.error(lastErr.message);
+
+        if (r.status === 404) break;
+        if (r.status === 503 || r.status === 429 || errText.includes("UNAVAILABLE")) {
+          await new Promise((resolve) => setTimeout(resolve, 1500 * (retry + 1)));
+          continue;
+        }
+        throw lastErr;
+      }
+
+      const data = await r.json();
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const text = parts.filter((p) => !p.thought).map((p) => p.text || "").join("");
+      console.log(`Gemini ${model} ok, finish=${data.candidates?.[0]?.finishReason}`);
+      return text;
     }
-    const data = await r.json();
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter((p) => !p.thought).map((p) => p.text || "").join("");
-    console.log(`Gemini ${model} ok, finish=${data.candidates?.[0]?.finishReason}, chars=${text.length}`);
-    return text;
   }
+
   throw lastErr;
 }
 
