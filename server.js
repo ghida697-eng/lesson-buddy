@@ -1,11 +1,13 @@
-// Lesson Buddy server: serves the static app and proxies AI requests to the
-// Anthropic API so the API key never reaches the browser. Zero dependencies (Node 18+).
+// Lesson Buddy server: serves the static app and proxies AI requests to an LLM API
+// (Google Gemini or Anthropic Claude) so the API key never reaches the browser. Zero dependencies (Node 18+).
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.ANTHROPIC_API_KEY;
+const GEMINI_KEY = process.env.GEMINI_API_KEY; // free tier available at aistudio.google.com
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const API_KEY = process.env.ANTHROPIC_API_KEY; // optional alternative provider
 const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
 const PUBLIC = path.join(__dirname, "public");
 const MAX_LESSON = 12000;
@@ -49,7 +51,7 @@ const send = (res, status, obj) => {
 async function generate(req, res) {
   const ip = req.headers["x-forwarded-for"]?.split(",")[0].trim() || req.socket.remoteAddress;
   if (limited(ip)) return send(res, 429, { error: "Too many requests" });
-  if (!API_KEY) return send(res, 500, { error: "Server is missing ANTHROPIC_API_KEY" });
+  if (!GEMINI_KEY && !API_KEY) return send(res, 500, { error: "Server is missing GEMINI_API_KEY or ANTHROPIC_API_KEY" });
   let lesson;
   try {
     lesson = String(JSON.parse(await readBody(req)).lesson || "").trim().slice(0, MAX_LESSON);
@@ -59,22 +61,37 @@ async function generate(req, res) {
   if (lesson.length < 80) return send(res, 400, { error: "Lesson text is too short" });
 
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 2500, messages: [{ role: "user", content: buildPrompt(lesson) }] }),
-    });
-    if (!r.ok) {
-      console.error("Anthropic API error", r.status, await r.text());
-      return send(res, 502, { error: "AI service error" });
-    }
-    const data = await r.json();
-    const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+    const text = GEMINI_KEY ? await callGemini(lesson) : await callClaude(lesson);
     send(res, 200, { text });
   } catch (e) {
     console.error(e);
-    send(res, 502, { error: "AI service unreachable" });
+    send(res, 502, { error: "AI service error" });
   }
+}
+
+async function callGemini(lesson) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: buildPrompt(lesson) }] }],
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4000 },
+    }),
+  });
+  if (!r.ok) throw new Error("Gemini " + r.status + " " + (await r.text()));
+  const data = await r.json();
+  return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+}
+
+async function callClaude(lesson) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 2500, messages: [{ role: "user", content: buildPrompt(lesson) }] }),
+  });
+  if (!r.ok) throw new Error("Anthropic " + r.status + " " + (await r.text()));
+  const data = await r.json();
+  return (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
 }
 
 function serveStatic(req, res) {
