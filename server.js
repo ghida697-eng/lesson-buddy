@@ -61,7 +61,19 @@ async function generate(req, res) {
   if (lesson.length < 80) return send(res, 400, { error: "Lesson text is too short" });
 
   try {
-    const text = GEMINI_KEY ? await callGemini(lesson) : await callClaude(lesson);
+    let text = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const raw = GEMINI_KEY ? await callGemini(lesson) : await callClaude(lesson);
+      const c = raw.replace(/```json|```/g, "").trim();
+      try {
+        JSON.parse(c.slice(c.indexOf("{"), c.lastIndexOf("}") + 1));
+        text = c;
+        break;
+      } catch (e) {
+        console.error("Bad JSON from model (attempt " + (attempt + 1) + "):", raw.slice(0, 300), "...", raw.slice(-200));
+      }
+    }
+    if (!text) return send(res, 502, { error: "Model returned invalid JSON" });
     send(res, 200, { text });
   } catch (e) {
     console.error(e);
@@ -70,17 +82,30 @@ async function generate(req, res) {
 }
 
 async function callGemini(lesson) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: buildPrompt(lesson) }] }],
-      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4000 },
-    }),
-  });
-  if (!r.ok) throw new Error("Gemini " + r.status + " " + (await r.text()));
-  const data = await r.json();
-  return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  const models = [...new Set([GEMINI_MODEL, "gemini-flash-latest"])];
+  let lastErr;
+  for (const model of models) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: buildPrompt(lesson) }] }],
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 },
+      }),
+    });
+    if (!r.ok) {
+      lastErr = new Error(`Gemini ${r.status} (${model}) ` + (await r.text()));
+      console.error(lastErr.message);
+      if (r.status === 404) continue; // try the next model name
+      throw lastErr;
+    }
+    const data = await r.json();
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const text = parts.filter((p) => !p.thought).map((p) => p.text || "").join("");
+    console.log(`Gemini ${model} ok, finish=${data.candidates?.[0]?.finishReason}, chars=${text.length}`);
+    return text;
+  }
+  throw lastErr;
 }
 
 async function callClaude(lesson) {
@@ -106,6 +131,7 @@ function serveStatic(req, res) {
 }
 
 http.createServer((req, res) => {
+  if (req.method === "POST") console.log("POST", req.url);
   if (req.method === "POST" && req.url === "/api/generate") return generate(req, res);
   if (req.method === "GET") return serveStatic(req, res);
   res.writeHead(405); res.end();
